@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0f0f1a;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* ── Calculator card ── */
+    .calc-card {
+      background: #1a1a2e;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      width: 320px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #a78bfa;
+      letter-spacing: 0.05em;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ── Display ── */
+    .display {
+      background: #0d0d1a;
+      border-radius: 1rem;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 0.25rem;
+      border: 1px solid #2d2d4e;
+    }
+
+    #expr-display {
+      font-size: 0.9rem;
+      color: #7c7c9e;
+      word-break: break-all;
+      text-align: right;
+      min-height: 1.2em;
+    }
+
+    #result-display {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    /* ── Button grid ── */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 0.75rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      padding: 0;
+      height: 64px;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.08s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    button:hover  { filter: brightness(1.18); transform: scale(1.04); }
+    button:active { transform: scale(0.96); filter: brightness(0.9); }
+
+    /* Colour palette */
+    .btn-num   { background: #2d2d4e; color: #e2e8f0; }
+    .btn-op    { background: #4c1d95; color: #ddd6fe; }
+    .btn-eq    { background: #7c3aed; color: #fff; font-size: 1.3rem; }
+    .btn-clear { background: #7f1d1d; color: #fca5a5; }
+    .btn-back  { background: #1e3a5f; color: #93c5fd; }
+    .btn-zero  { grid-column: span 2; }
+
+    /* Error flash */
+    .display.error { border-color: #ef4444; animation: shake 0.3s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-6px); }
+      75%      { transform: translateX(6px); }
+    }
+
+    /* ── History panel ── */
+    .history-card {
+      background: #1a1a2e;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      width: 320px;
+      max-height: 520px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .history-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #a78bfa;
+      letter-spacing: 0.05em;
+    }
+
+    #clear-history-btn {
+      background: #7f1d1d;
+      color: #fca5a5;
+      border: none;
+      border-radius: 0.5rem;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.1s;
+      height: auto;
+    }
+    #clear-history-btn:hover { filter: brightness(1.2); transform: none; }
+
+    .history-list {
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-right: 0.25rem;
+    }
+
+    .history-list::-webkit-scrollbar { width: 4px; }
+    .history-list::-webkit-scrollbar-track { background: transparent; }
+    .history-list::-webkit-scrollbar-thumb { background: #4c1d95; border-radius: 2px; }
+
+    .history-item {
+      background: #0d0d1a;
+      border-radius: 0.75rem;
+      padding: 0.6rem 0.9rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color 0.15s;
+    }
+    .history-item:hover { border-color: #7c3aed; }
+
+    .history-expr {
+      font-size: 0.8rem;
+      color: #7c7c9e;
+      margin-bottom: 0.15rem;
+    }
+
+    .history-result {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .history-time {
+      font-size: 0.7rem;
+      color: #4a4a6e;
+      margin-top: 0.15rem;
+    }
+
+    .history-empty {
+      color: #4a4a6e;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Calculator ── -->
+<div class="calc-card">
+  <h1>Calculator</h1>
+
+  <div class="display" id="display">
+    <div id="expr-display"></div>
+    <div id="result-display">0</div>
+  </div>
+
+  <div class="btn-grid">
+    <!-- Row 1 -->
+    <button class="btn-clear"         onclick="pressClear()">C</button>
+    <button class="btn-back"          onclick="pressBack()">&#9003;</button>
+    <button class="btn-op"            onclick="pressOp('**')">x<sup>y</sup></button>
+    <button class="btn-op"            onclick="pressOp('/')">&#247;</button>
+
+    <!-- Row 2 -->
+    <button class="btn-num"           onclick="pressDigit('7')">7</button>
+    <button class="btn-num"           onclick="pressDigit('8')">8</button>
+    <button class="btn-num"           onclick="pressDigit('9')">9</button>
+    <button class="btn-op"            onclick="pressOp('*')">&#215;</button>
+
+    <!-- Row 3 -->
+    <button class="btn-num"           onclick="pressDigit('4')">4</button>
+    <button class="btn-num"           onclick="pressDigit('5')">5</button>
+    <button class="btn-num"           onclick="pressDigit('6')">6</button>
+    <button class="btn-op"            onclick="pressOp('-')">&#8722;</button>
+
+    <!-- Row 4 -->
+    <button class="btn-num"           onclick="pressDigit('1')">1</button>
+    <button class="btn-num"           onclick="pressDigit('2')">2</button>
+    <button class="btn-num"           onclick="pressDigit('3')">3</button>
+    <button class="btn-op"            onclick="pressOp('+')">+</button>
+
+    <!-- Row 5 -->
+    <button class="btn-num btn-zero"  onclick="pressDigit('0')">0</button>
+    <button class="btn-num"           onclick="pressDecimal()">.</button>
+    <button class="btn-eq"            onclick="pressEquals()">=</button>
+  </div>
+</div>
+
+<!-- ── History panel ── -->
+<div class="history-card">
+  <div class="history-header">
+    <h2>History</h2>
+    <button id="clear-history-btn" onclick="clearHistory()">Clear</button>
+  </div>
+  <div class="history-list" id="history-list">
+    <p class="history-empty">No calculations yet.</p>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────
+  let currentExpr = '';   // raw expression string being built
+  let lastResult   = null; // numeric result of last calculation
+  let justCalc     = false; // true right after pressing =
+
+  const exprEl   = document.getElementById('expr-display');
+  const resultEl = document.getElementById('result-display');
+  const displayEl = document.getElementById('display');
+  const historyListEl = document.getElementById('history-list');
+
+  // ── Display helpers ────────────────────────────────────────────────────
+  function updateDisplay() {
+    exprEl.textContent = currentExpr || '';
+    resultEl.textContent = currentExpr === '' ? (lastResult !== null ? fmt(lastResult) : '0') : currentExpr;
+  }
+
+  function showResult(expr, result) {
+    exprEl.textContent = expr + ' =';
+    resultEl.textContent = fmt(result);
+    lastResult = result;
+    currentExpr = '';
+    justCalc = true;
+  }
+
+  function showError(msg) {
+    displayEl.classList.add('error');
+    exprEl.textContent = currentExpr;
+    resultEl.textContent = msg;
+    setTimeout(() => displayEl.classList.remove('error'), 600);
+  }
+
+  function fmt(n) {
+    if (!isFinite(n)) return String(n);
+    // Remove trailing zeros after decimal
+    const s = parseFloat(n.toPrecision(12)).toString();
+    return s;
+  }
+
+  // ── Button handlers ────────────────────────────────────────────────────
+  function pressDigit(d) {
+    if (justCalc) { currentExpr = ''; justCalc = false; }
+    currentExpr += d;
+    updateDisplay();
+  }
+
+  function pressDecimal() {
+    if (justCalc) { currentExpr = '0'; justCalc = false; }
+    // Only add decimal if the current number segment doesn't already have one
+    const parts = currentExpr.split(/[+\-*/]/);
+    const lastPart = parts[parts.length - 1];
+    if (lastPart.includes('.')) return;
+    if (lastPart === '') currentExpr += '0';
+    currentExpr += '.';
+    updateDisplay();
+  }
+
+  function pressOp(op) {
+    justCalc = false;
+    if (currentExpr === '' && lastResult !== null) {
+      currentExpr = String(lastResult);
+    }
+    // Replace trailing operator if present
+    currentExpr = currentExpr.replace(/[\+\-\*\/\*]+$/, '');
+    currentExpr += op;
+    updateDisplay();
+  }
+
+  function pressBack() {
+    if (justCalc) return;
+    currentExpr = currentExpr.slice(0, -1);
+    updateDisplay();
+  }
+
+  function pressClear() {
+    currentExpr = '';
+    lastResult  = null;
+    justCalc    = false;
+    exprEl.textContent   = '';
+    resultEl.textContent = '0';
+  }
+
+  async function pressEquals() {
+    const expr = currentExpr.trim();
+    if (!expr) return;
+
+    try {
+      const resp = await fetch('/api/calculate', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ expression: expr }),
+      });
+
+      const data = await resp.json();
+
+      if (!resp.ok) {
+        const detail = data.detail || {};
+        showError(detail.friendly_message || 'Error');
+        return;
+      }
+
+      showResult(data.expression, data.result);
+      await loadHistory();
+    } catch (err) {
+      showError('Network error');
+    }
+  }
+
+  // ── History ────────────────────────────────────────────────────────────
+  async function loadHistory() {
+    try {
+      const resp = await fetch('/api/history');
+      if (!resp.ok) return;
+      const entries = await resp.json();
+      renderHistory(entries.reverse()); // newest first
+    } catch (_) { /* silently ignore */ }
+  }
+
+  function renderHistory(entries) {
+    if (!entries || entries.length === 0) {
+      historyListEl.innerHTML = '<p class="history-empty">No calculations yet.</p>';
+      return;
+    }
+
+    historyListEl.innerHTML = entries.map((e, idx) => {
+      const ts = new Date(e.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const escapedExpr = e.expression.replace(/'/g, "\\'");
+      return `
+        <div class="history-item" onclick="loadFromHistory('${escapedExpr}', ${e.result})">
+          <div class="history-expr">${escapeHtml(e.expression)}</div>
+          <div class="history-result">= ${fmt(e.result)}</div>
+          <div class="history-time">${ts}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function loadFromHistory(expr, result) {
+    currentExpr = '';
+    lastResult  = result;
+    justCalc    = true;
+    exprEl.textContent   = expr + ' =';
+    resultEl.textContent = fmt(result);
+  }
+
+  async function clearHistory() {
+    if (!confirm('Clear all history?')) return;
+    try {
+      await fetch('/api/history', { method: 'DELETE' });
+      renderHistory([]);
+    } catch (_) { /* silently ignore */ }
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Keyboard support ───────────────────────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') { pressDigit(e.key); return; }
+    if (e.key === '.')  { pressDecimal();        return; }
+    if (e.key === '+')  { pressOp('+');           return; }
+    if (e.key === '-')  { pressOp('-');           return; }
+    if (e.key === '*')  { pressOp('*');           return; }
+    if (e.key === '/')  { e.preventDefault(); pressOp('/'); return; }
+    if (e.key === '^')  { pressOp('**');          return; }
+    if (e.key === 'Enter' || e.key === '=') { pressEquals(); return; }
+    if (e.key === 'Backspace') { pressBack();     return; }
+    if (e.key === 'Escape')    { pressClear();    return; }
+  });
+
+  // ── Init ───────────────────────────────────────────────────────────────
+  loadHistory();
+</script>
+</body>
+</html>
